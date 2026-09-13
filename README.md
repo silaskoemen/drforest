@@ -4,6 +4,7 @@
 
 # drforest
 
+[![arXiv](https://img.shields.io/badge/arXiv-2607.23721-b31b1b?style=flat-square)](https://arxiv.org/abs/2607.23721)
 [![PyPI](https://img.shields.io/pypi/v/drforest?style=flat-square)](https://pypi.org/project/drforest/)
 [![CI](https://img.shields.io/github/actions/workflow/status/silaskoemen/drforest/ci.yml?style=flat-square&branch=main)](https://github.com/silaskoemen/drforest/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue?style=flat-square)](https://www.python.org/)
@@ -139,11 +140,12 @@ interface is intended for prediction and benchmarking; it does not claim the
 inference-valid regime required by the asymptotic forest theory. Missing-value
 handling is not implemented.
 
-The accompanying characterization note is available as a
+The accompanying characterization note is available on
+[arXiv](https://arxiv.org/abs/2607.23721) and as a
 [repository PDF](https://github.com/silaskoemen/drforest/blob/main/paper/main.pdf).
 It studies when distributional splitting helps, compares the implemented
 criteria, and gives a finite-node analysis of mean versus kernel-mean split
-signal. An arXiv link and formal citation will be added after the note is posted.
+signal.
 
 ## Design
 
@@ -203,9 +205,22 @@ Security issues should be reported through
 
 ## Citation
 
-A citation for the characterization note will be added after its arXiv release.
-Until then, cite the repository and the specific release used so the code and
-results remain reproducible.
+If you use `drforest` in academic work, cite the characterization note:
+
+```bibtex
+@misc{koemen2026drforest,
+  title         = {Distributional Split Criteria for Random Forests: Extensions,
+                   Shrinkage, and the Robustness of Mean Splitting},
+  author        = {Silas Koemen},
+  year          = {2026},
+  eprint        = {2607.23721},
+  archivePrefix = {arXiv},
+  primaryClass  = {stat.ML},
+  url           = {https://arxiv.org/abs/2607.23721}
+}
+```
+
+Also cite the specific release used so the code and results remain reproducible.
 
 ## License
 
