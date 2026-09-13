@@ -619,6 +619,33 @@ pub fn best_sliced_wasserstein_split(
     bounds: Option<&[f64]>,
     max_cutpoints: Option<usize>,
 ) -> Result<Option<FeatureSplit>, SplitError> {
+    best_sliced_wasserstein_split_with_centering(
+        x,
+        n_rows,
+        n_cols,
+        projected,
+        n_projections,
+        features,
+        min_leaf,
+        bounds,
+        max_cutpoints,
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn best_sliced_wasserstein_split_with_centering(
+    x: &[f64],
+    n_rows: usize,
+    n_cols: usize,
+    projected: &[f64],
+    n_projections: usize,
+    features: &[usize],
+    min_leaf: usize,
+    bounds: Option<&[f64]>,
+    max_cutpoints: Option<usize>,
+    centered: bool,
+) -> Result<Option<FeatureSplit>, SplitError> {
     if n_cols == 0 || n_projections == 0 {
         return Err(SplitError::InvalidDim);
     }
@@ -647,7 +674,7 @@ pub fn best_sliced_wasserstein_split(
                     return Err(SplitError::InvalidFeature);
                 }
                 let (lo, hi) = feature_bounds(bounds, feature_pos);
-                let split = best_sliced_wasserstein_split_one_feature(
+                let split = best_sliced_wasserstein_split_one_feature_with_centering(
                     x,
                     n_rows,
                     n_cols,
@@ -658,6 +685,7 @@ pub fn best_sliced_wasserstein_split(
                     lo,
                     hi,
                     max_cutpoints,
+                    centered,
                 )?;
                 Ok(split.map(|split| FeatureSplit {
                     feature,
@@ -682,6 +710,35 @@ pub fn best_sliced_wasserstein_split_one_feature(
     lo: f64,
     hi: f64,
     max_cutpoints: Option<usize>,
+) -> Result<Option<Split>, SplitError> {
+    best_sliced_wasserstein_split_one_feature_with_centering(
+        x,
+        n_rows,
+        n_cols,
+        feature,
+        projected,
+        n_projections,
+        min_leaf,
+        lo,
+        hi,
+        max_cutpoints,
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn best_sliced_wasserstein_split_one_feature_with_centering(
+    x: &[f64],
+    n_rows: usize,
+    n_cols: usize,
+    feature: usize,
+    projected: &[f64],
+    n_projections: usize,
+    min_leaf: usize,
+    lo: f64,
+    hi: f64,
+    max_cutpoints: Option<usize>,
+    centered: bool,
 ) -> Result<Option<Split>, SplitError> {
     if n_cols == 0 || n_projections == 0 {
         return Err(SplitError::InvalidDim);
@@ -753,16 +810,27 @@ pub fn best_sliced_wasserstein_split_one_feature(
         for projection in 0..n_projections {
             left.clear();
             right.clear();
+            let mut left_sum = 0.0;
+            let mut right_sum = 0.0;
             let base = projection * n_rows;
             for offset in 0..n_rows {
                 let value = sorted_value[base + offset];
                 if sorted_rank[base + offset] < n_left {
                     left.push(value);
+                    left_sum += value;
                 } else {
                     right.push(value);
+                    right_sum += value;
                 }
             }
-            sw_sum += wasserstein_1d_sq_sorted(&left, &right);
+            let mut wasserstein_sq = wasserstein_1d_sq_sorted(&left, &right);
+            if centered {
+                let left_mean = left_sum / n_left as f64;
+                let right_mean = right_sum / n_right as f64;
+                let mean_diff = left_mean - right_mean;
+                wasserstein_sq = (wasserstein_sq - mean_diff * mean_diff).max(0.0);
+            }
+            sw_sum += wasserstein_sq;
         }
         let sw_sq = sw_sum / n_projections as f64;
         let score = (n_left * n_right) as f64 / (n_rows * n_rows) as f64 * sw_sq;

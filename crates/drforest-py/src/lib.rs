@@ -5,7 +5,7 @@ use drforest_core::{
     best_cart_split as core_best_cart_split,
     best_cart_split_one_feature as core_best_cart_split_one_feature,
     best_complex_embedding_split as core_best_complex_embedding_split,
-    best_sliced_wasserstein_split as core_best_sliced_wasserstein_split,
+    best_sliced_wasserstein_split_with_centering as core_best_sliced_wasserstein_split,
 };
 use numpy::{PyReadonlyArray1, PyReadonlyArray2, PyUntypedArrayMethods};
 use pyo3::exceptions::PyValueError;
@@ -264,7 +264,8 @@ fn best_adaptive_complex_embedding_split(
     features,
     min_leaf,
     bounds = None,
-    max_cutpoints = None
+    max_cutpoints = None,
+    centered = false
 ))]
 fn best_sliced_wasserstein_split(
     x: PyReadonlyArray2<'_, f64>,
@@ -273,6 +274,7 @@ fn best_sliced_wasserstein_split(
     min_leaf: usize,
     bounds: Option<PyReadonlyArray2<'_, f64>>,
     max_cutpoints: Option<usize>,
+    centered: bool,
 ) -> PyResult<Option<(usize, f64, f64)>> {
     let x_shape = x.shape();
     let projected_shape = projected.shape();
@@ -310,6 +312,7 @@ fn best_sliced_wasserstein_split(
         min_leaf,
         bounds_slice,
         max_cutpoints,
+        centered,
     )
     .map_err(map_split_error)?;
     Ok(split.map(|value| (value.feature, value.threshold, value.score)))

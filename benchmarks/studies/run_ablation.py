@@ -29,7 +29,10 @@ from drforest.criteria.adaptive_mmd import AdaptiveMmdCriterion
 from drforest.criteria.anisotropic_mmd import AnisotropicMmdCriterion
 from drforest.criteria.cart import CartCriterion
 from drforest.criteria.mmd_rff import MmdRffCriterion
-from drforest.criteria.sliced_wasserstein import SlicedWassersteinCriterion
+from drforest.criteria.sliced_wasserstein import (
+    CenteredSlicedWassersteinCriterion,
+    SlicedWassersteinCriterion,
+)
 from drforest.datasets import load_dataset
 from drforest.features.rff import (
     coordinatewise_median_heuristic,
@@ -121,6 +124,9 @@ def _criterion_factory(
     if criterion == "sliced_wasserstein":
         n_projections = n_features if sliced_projections is None else sliced_projections
         return lambda Y: SlicedWassersteinCriterion.from_data(Y, n_projections=n_projections)
+    if criterion == "centered_sliced_wasserstein":
+        n_projections = n_features if sliced_projections is None else sliced_projections
+        return lambda Y: CenteredSlicedWassersteinCriterion.from_data(Y, n_projections=n_projections)
     if criterion == "adaptive_mmd":
         pool_features = n_features if adaptive_pool_features is None else adaptive_pool_features
         return lambda Y: AdaptiveMmdCriterion.from_data(

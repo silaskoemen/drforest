@@ -113,3 +113,4 @@ examples/m5/*
 *.gz
 *.fdb_latexmk
 *.fls
+**/*.zip

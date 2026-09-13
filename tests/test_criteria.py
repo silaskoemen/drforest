@@ -12,8 +12,10 @@ from drforest.criteria.base import _best_split_on_feature, split_candidate_posit
 from drforest.criteria.cart import CartCriterion
 from drforest.criteria.mmd_rff import MmdRffCriterion
 from drforest.criteria.sliced_wasserstein import (
+    CenteredSlicedWassersteinCriterion,
     SlicedWassersteinCriterion,
     _best_split_on_feature_sliced,
+    _centered_sliced_wasserstein_sq,
     _sample_unit_directions,
     _sliced_wasserstein_sq,
     _wasserstein_1d_sq,
@@ -463,6 +465,31 @@ def test_sliced_wasserstein_sq_one_column_matches_1d_wasserstein():
     assert np.isclose(_sliced_wasserstein_sq(left, right), _wasserstein_1d_sq(left[:, 0], right[:, 0]))
 
 
+def test_centered_sliced_wasserstein_removes_exact_location_component():
+    rng = np.random.default_rng(35)
+    left = rng.normal(size=(17, 4))
+    right = rng.normal(size=(31, 4))
+
+    centered = _centered_sliced_wasserstein_sq(left, right)
+    location = np.mean((left.mean(axis=0) - right.mean(axis=0)) ** 2)
+
+    assert np.isclose(_sliced_wasserstein_sq(left, right), centered + location)
+
+
+def test_centered_sliced_wasserstein_is_invariant_to_separate_child_translations():
+    rng = np.random.default_rng(36)
+    left = rng.normal(size=(19, 3))
+    right = rng.normal(size=(27, 3))
+
+    expected = _centered_sliced_wasserstein_sq(left, right)
+    translated = _centered_sliced_wasserstein_sq(
+        left + np.array([2.0, -5.0, 0.5]),
+        right + np.array([-3.0, 4.0, 7.0]),
+    )
+
+    assert np.isclose(translated, expected)
+
+
 def test_wasserstein_columns_sq_matches_columnwise_reference():
     rng = np.random.default_rng(22)
     left = rng.normal(size=(17, 5))
@@ -522,6 +549,14 @@ def test_sliced_wasserstein_from_data_sets_dimensions():
     crit = SlicedWassersteinCriterion.from_data(Y, n_projections=7)
     assert crit.n_projections == 7
     assert crit.dim == 3
+
+
+def test_centered_sliced_wasserstein_from_data_preserves_subclass():
+    Y = np.random.default_rng(37).normal(size=(30, 3))
+    crit = CenteredSlicedWassersteinCriterion.from_data(Y, n_projections=7)
+
+    assert isinstance(crit, CenteredSlicedWassersteinCriterion)
+    assert crit.centered
 
 
 def test_sliced_wasserstein_rejects_response_dimension_mismatch():

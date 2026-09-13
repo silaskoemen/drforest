@@ -25,6 +25,8 @@ from drforest.criteria.base import (
 class SlicedWassersteinCriterion(Criterion):
     """Random-projection sliced-Wasserstein criterion."""
 
+    centered = False
+
     def __init__(self, n_projections: int, dim: int) -> None:
         if n_projections <= 0:
             raise ValueError(f"n_projections must be positive; got {n_projections}")
@@ -75,6 +77,7 @@ class SlicedWassersteinCriterion(Criterion):
                 X,
                 projected,
                 features,
+                centered=self.centered,
                 min_leaf=min_leaf,
                 threshold_bounds=threshold_bounds,
                 max_cutpoints=max_cutpoints,
@@ -88,13 +91,21 @@ class SlicedWassersteinCriterion(Criterion):
         for j, f in enumerate(features):
             idx = _as_feature_index(f)
             lo, hi = (-np.inf, np.inf) if threshold_bounds is None else threshold_bounds[j]
-            found = _best_split_on_feature_sliced(X[:, idx], projected, min_leaf, lo, hi, max_cutpoints)
+            found = _best_split_on_feature_sliced(
+                X[:, idx], projected, min_leaf, lo, hi, max_cutpoints, centered=self.centered
+            )
             if found is None:
                 continue
             threshold, score = found
             if best is None or score > best.score:
                 best = Split(feature=idx, threshold=threshold, score=score)
         return best
+
+
+class CenteredSlicedWassersteinCriterion(SlicedWassersteinCriterion):
+    """Sliced-Wasserstein criterion sensitive only to distributional shape."""
+
+    centered = True
 
 
 def _sample_unit_directions(dim: int, n_projections: int, rng: Generator) -> np.ndarray:
@@ -171,6 +182,12 @@ def _sliced_wasserstein_sq(left: np.ndarray, right: np.ndarray) -> float:
     return float(np.mean(_wasserstein_columns_sq(left, right)))
 
 
+def _centered_sliced_wasserstein_sq(left: np.ndarray, right: np.ndarray) -> float:
+    raw = _wasserstein_columns_sq(left, right)
+    location = (left.mean(axis=0) - right.mean(axis=0)) ** 2
+    return float(np.mean(np.maximum(raw - location, 0.0)))
+
+
 def _best_split_on_feature_sliced(
     x: np.ndarray,
     projected: np.ndarray,
@@ -178,6 +195,8 @@ def _best_split_on_feature_sliced(
     lo: float,
     hi: float,
     max_cutpoints: int | None = None,
+    *,
+    centered: bool = False,
 ) -> tuple[float, float] | None:
     n = x.shape[0]
     if n < 2 * min_leaf:
@@ -197,7 +216,10 @@ def _best_split_on_feature_sliced(
         lower = max(float(xs[i]), float(lo))
         upper = min(float(xs[i + 1]), float(hi))
 
-        sw_sq = _sliced_wasserstein_sq(z[:n_left], z[n_left:])
+        if centered:
+            sw_sq = _centered_sliced_wasserstein_sq(z[:n_left], z[n_left:])
+        else:
+            sw_sq = _sliced_wasserstein_sq(z[:n_left], z[n_left:])
         score = (n_left * n_right) / (n * n) * sw_sq
         threshold = 0.5 * (lower + upper)
         if best is None or score > best[1]:

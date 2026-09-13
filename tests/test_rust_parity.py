@@ -239,7 +239,7 @@ def test_rust_adaptive_complex_embedding_split_matches_python_random_cases():
 
 def test_rust_sliced_wasserstein_split_matches_python_random_cases():
     rng = np.random.default_rng(917)
-    for _ in range(30):
+    for _ in range(20):
         n = int(rng.integers(20, 70))
         p = int(rng.integers(2, 7))
         n_projections = int(rng.integers(1, 8))
@@ -256,38 +256,41 @@ def test_rust_sliced_wasserstein_split_matches_python_random_cases():
         )
         bounds.sort(axis=1)
 
-        expected = None
-        for j, feature in enumerate(features):
-            found = _best_split_on_feature_sliced(
-                X[:, feature],
+        for centered in (False, True):
+            expected = None
+            for j, feature in enumerate(features):
+                found = _best_split_on_feature_sliced(
+                    X[:, feature],
+                    projected,
+                    min_leaf=min_leaf,
+                    lo=float(bounds[j, 0]),
+                    hi=float(bounds[j, 1]),
+                    max_cutpoints=max_cutpoints,
+                    centered=centered,
+                )
+                if found is None:
+                    continue
+                threshold, score = found
+                if expected is None or score > expected[2]:
+                    expected = (feature, threshold, score)
+
+            got = rust_core.best_sliced_wasserstein_split(
+                X,
                 projected,
-                min_leaf=min_leaf,
-                lo=float(bounds[j, 0]),
-                hi=float(bounds[j, 1]),
-                max_cutpoints=max_cutpoints,
+                features,
+                min_leaf,
+                bounds,
+                max_cutpoints,
+                centered,
             )
-            if found is None:
-                continue
-            threshold, score = found
-            if expected is None or score > expected[2]:
-                expected = (feature, threshold, score)
 
-        got = rust_core.best_sliced_wasserstein_split(
-            X,
-            projected,
-            features,
-            min_leaf,
-            bounds,
-            max_cutpoints,
-        )
-
-        if expected is None:
-            assert got is None
-        else:
-            assert got is not None
-            assert got[0] == expected[0]
-            assert np.isclose(got[1], expected[1])
-            assert np.isclose(got[2], expected[2])
+            if expected is None:
+                assert got is None
+            else:
+                assert got is not None
+                assert got[0] == expected[0]
+                assert np.isclose(got[1], expected[1])
+                assert np.isclose(got[2], expected[2])
 
 
 def test_rust_binding_reports_invalid_min_leaf_like_python():

@@ -143,6 +143,7 @@ def best_sliced_wasserstein_split(
     projected: np.ndarray,
     features: Sequence[int],
     *,
+    centered: bool = False,
     min_leaf: int,
     threshold_bounds: np.ndarray | None,
     max_cutpoints: int | None,
@@ -173,4 +174,5 @@ def best_sliced_wasserstein_split(
         int(min_leaf),
         bounds,
         max_cutpoints,
+        bool(centered),
     )
