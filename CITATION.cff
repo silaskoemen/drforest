@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+title: drforest
+message: >-
+  If you use this software, please cite both the software and the
+  accompanying characterization note.
+type: software
+authors:
+  - given-names: Silas
+    family-names: Koemen
+    email: research@silaskoemen.com
+repository-code: https://github.com/silaskoemen/drforest
+url: https://github.com/silaskoemen/drforest
+abstract: >-
+  Distributional random forests in Python with a Rust-backed split
+  search. A fitted forest estimates a conditional distribution as sparse
+  weights over the training responses, then derives means, quantiles,
+  CDFs, and distributional scores from the same estimate. Supports CART,
+  Gaussian MMD, adaptive and anisotropic MMD variants, and sliced
+  Wasserstein splitting.
+keywords:
+  - distributional random forests
+  - probabilistic regression
+  - maximum mean discrepancy
+  - quantile regression
+  - random forest
+  - rust
+license: MIT
+version: 0.2.0
+date-released: '2026-07-01'
+preferred-citation:
+  type: article
+  title: >-
+    Distributional Split Criteria for Random Forests: Extensions,
+    Shrinkage, and the Robustness of Mean Splitting
+  authors:
+    - given-names: Silas
+      family-names: Koemen
+  year: 2026
+  journal: arXiv preprint arXiv:2607.23721
+  url: https://arxiv.org/abs/2607.23721
